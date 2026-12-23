@@ -18,6 +18,15 @@ const pathSrc = path.resolve(__dirname, 'src');
 // https://vitejs.dev/config/
 export default defineConfig({
   base: './',
+  server: {
+    // 本地开发走线上同源代理，本地也不需要直连 Vercel
+    proxy: {
+      '/api': {
+        target: 'https://cloudmusic.pages.dev',
+        changeOrigin: true,
+      },
+    },
+  },
   plugins: [
     vue(),
     AutoImport({

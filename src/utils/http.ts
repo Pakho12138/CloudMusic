@@ -8,11 +8,21 @@ import type {
 import { ElNotification } from 'element-plus';
 // 自定义axios示例
 const instance: AxiosInstance = axios.create({
-  // baseURL: 'https://cloud-music-api-nevermore.vercel.app', // 接口前缀地址
-  // baseURL: 'https://cloud-music-api.netlify.app', // 接口前缀地址
-  baseURL: 'https://163api.qijieya.cn/', // 接口前缀地址
+  // 同源代理（functions/api）：浏览器只请求本站，由服务端转发到网易云 API
+  // 实例并自动兜底。国内无法直连 vercel.app，所以前端不能直接调上游地址。
+  baseURL: '/api',
   timeout: 1000 * 10, // 接口超时时间  10秒
 });
+// 相同错误 3 秒内只弹一次，避免接口故障时多个请求叠一排弹窗
+let lastErrorMessage = '';
+let lastErrorAt = 0;
+function notifyError(message: string) {
+  const now = Date.now();
+  if (message === lastErrorMessage && now - lastErrorAt < 3000) return;
+  lastErrorMessage = message;
+  lastErrorAt = now;
+  ElNotification.error(message);
+}
 // 添加请求拦截器
 instance.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
@@ -37,7 +47,7 @@ instance.interceptors.response.use(
     if ([200, 800, 801, 802, 803].includes(code)) {
       return response.data;
     }
-    message && ElNotification.error(message);
+    message && notifyError(message);
     return message ? Promise.reject(new Error(message)) : response.data;
   },
   (error: AxiosError) => {
@@ -57,7 +67,7 @@ instance.interceptors.response.use(
       default:
         message = '请求失败';
     }
-    message && ElNotification.error(message);
+    message && notifyError(message);
     return Promise.reject(error);
   }
 );
